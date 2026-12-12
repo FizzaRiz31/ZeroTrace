@@ -280,8 +280,14 @@ function dropdown(key, label, value, options) {
 /* ───────────────── Views ───────────────── */
 function overview() {
   const A = all(), open = sortQueue(A.filter(needsResponse)), high = A.filter(a => a.risk >= 70), highOpen = high.filter(needsResponse).length, max = 25;
+  const guide = !S.guideDone && A.find(a => a.id === 'ZT-1042').status !== 'contained' ? `
+    <div class="guide" role="note">
+      <div><b>Try the core flow</b><p>A deepfake call is asking Finance to wire $48,500. Review it, block the caller, verify the transfer was stopped, and log containment. It takes about a minute.</p></div>
+      <div class="guide-actions"><a class="btn btn-primary" href="#/alert/ZT-1042">Respond to ZT-1042 →</a><button class="btn btn-secondary" data-act="dismiss-guide">Dismiss</button></div>
+    </div>` : '';
   return `
   <section class="view">
+    ${guide}
     <div class="kpis">
       <a class="card kpi" href="#/alerts" data-reset-filters>
         <span class="k-top"><span class="k-label">Threats Detected</span><span class="k-go">View alerts →</span></span><span class="k-value" data-count="28">28</span><span class="k-note">Last 30 days</span></a>
@@ -538,12 +544,17 @@ function toast(msg, undo, ms = 4000) {
   if (undo) t.querySelector('button').onclick = () => { undo(); t.remove(); };
   document.body.appendChild(t); toastTimer = setTimeout(() => t.remove(), ms);
 }
+function copyText(text, msg) {
+  const ok = () => toast(msg);
+  try { navigator.clipboard.writeText(text).then(ok, () => toast(`${esc(text)} · select and copy it manually`)); } catch { toast(`${esc(text)} · select and copy it manually`); }
+}
 const addEvent = (id, t, e) => S.wf[id].events.push({ t, e, analyst: true, fresh: true });
 const stopPlayer = () => { if (PLAYER) cancelAnimationFrame(PLAYER); PLAYER = null; PLAY_POS = 0; };
 const resetFilters = () => S.filters = { risk: 'all', status: 'all', team: 'all', q: '' };
 
 const ACT = {
-  share() { navigator.clipboard?.writeText(location.href); toast('Link to this view copied'); },
+  'dismiss-guide'() { S.guideDone = true; rerender(); },
+  share() { copyText(location.href, 'Link to this view copied'); },
   reset() { S = fresh(); save(); location.hash = '#/overview'; route(); toast('Demo data reset'); },
   clear() { resetFilters(); search.value = ''; rerender(); },
   'filter-high'() { resetFilters(); S.filters.risk = 'high+'; location.hash = '#/alerts'; },
@@ -624,7 +635,7 @@ function pickDropdown(dd, val) {
 document.addEventListener('click', e => {
   if (e.target.classList.contains('scrim')) { ACT['close-layer'](); return; }
   const cp = e.target.closest('[data-copy]');
-  if (cp) { e.stopPropagation(); navigator.clipboard?.writeText(cp.dataset.copy); cp.classList.add('copied'); setTimeout(() => cp.classList.remove('copied'), 1200); toast(`Copied ${esc(cp.dataset.copy)}`); return; }
+  if (cp) { e.stopPropagation(); copyText(cp.dataset.copy, `Copied ${esc(cp.dataset.copy)}`); cp.classList.add('copied'); setTimeout(() => cp.classList.remove('copied'), 1200); return; }
   const ddBtn = e.target.closest('.dd-btn');
   if (ddBtn) { const m = ddBtn.nextElementSibling, open = m.hidden; closeMenus(); m.hidden = !open; ddBtn.setAttribute('aria-expanded', String(open)); if (open) (m.querySelector('[aria-selected="true"]') || m.firstElementChild).focus(); return; }
   const opt = e.target.closest('.dd-menu li');
