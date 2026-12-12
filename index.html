@@ -438,6 +438,40 @@
   kbd { font-family: inherit; font-size: 11px; font-weight: 600; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 1px 5px; background: var(--white); color: var(--ink); }
   .shortcuts { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; font-size: 14px; color: var(--body); align-items: center; }
 
+  /* Filter dropdowns (hug their content like the Figma controls) */
+  .dd { position: relative; }
+  .dd-btn {
+    height: 40px; display: inline-flex; align-items: center; gap: 8px; padding: 0 8px 0 12px; border: 1px solid var(--line);
+    border-radius: var(--radius); background: var(--white); color: var(--muted); font-weight: 500; white-space: nowrap;
+    transition: border-color .15s, background .15s;
+  }
+  .dd-btn:hover { border-color: #c9c9c9; }
+  .dd-btn img { transition: transform .2s var(--ease); }
+  .dd-btn[aria-expanded="true"] img { transform: rotate(180deg); }
+  .dd-btn.is-active { background: #eff6ff; border-color: #93c5fd; color: var(--review-fg); }
+  .dd-menu {
+    position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; min-width: 100%; margin: 0; padding: 6px; list-style: none;
+    background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-dialog);
+    animation: rise .15s var(--ease) both;
+  }
+  .dd-menu li { display: flex; justify-content: space-between; gap: 24px; padding: 8px 10px; border-radius: 4px; font-size: 14px; cursor: pointer; white-space: nowrap; outline: 0; }
+  .dd-menu li:hover, .dd-menu li:focus { background: var(--soft); }
+  .dd-menu li[aria-selected="true"] { font-weight: 600; }
+  .dd-menu li[aria-selected="true"]::after { content: "✓"; margin-left: -12px; }
+  .dd-n { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .dd-field { margin-top: 10px; }
+  .dd-field .dd-btn, .dd-field .dd-btn.is-active { width: 100%; background: var(--white); border-color: var(--line); color: var(--ink); font-size: 14px; font-weight: 400; }
+  .dd-field .dd-btn .dd-label { flex: 1; text-align: left; }
+  .dd-field .dd-btn img:last-child { width: 16px; height: 16px; }
+  .menu-right { left: auto; right: 0; }
+  .menu-id { padding: 8px 10px 10px; border-bottom: 1px solid var(--line); margin-bottom: 4px; font-size: 13px; }
+  .menu-id b { display: block; font-weight: 600; } .menu-id span { color: var(--muted); }
+  .stack8 { display: flex; flex-direction: column; gap: 8px; }
+  .btn-row { height: auto; padding: 8px 12px; }
+  .banner-next { font-size: 14px; color: var(--contained-fg); }
+  .check { position: relative; }
+  .empty b { font-weight: 600; }
+
   @media (max-width: 1180px) {
     :root { --gutter: 32px; }
     .workspace { grid-template-columns: 1fr; }
@@ -453,14 +487,22 @@
     <div class="nav-buttons">
       <button class="btn-more" id="moreBtn" aria-haspopup="menu" aria-expanded="false" aria-label="More options"><img src="assets/more-horizontal.svg" width="24" height="24" alt=""></button>
       <div class="menu" id="moreMenu" role="menu" hidden>
+        <button role="menuitem" data-act="share">Copy link to this view</button>
+        <button role="menuitem" onclick="document.dispatchEvent(new KeyboardEvent('keydown',{key:'?'}))">Keyboard shortcuts</button>
         <button role="menuitem" data-act="reset">Reset demo data</button>
       </div>
       <button class="btn btn-primary" data-act="share">Share</button>
     </div>
-    <button class="account" aria-label="Account: Alex Morgan">
-      <span class="avatar"><img src="assets/avatar.png" alt=""></span>
-      <img src="assets/chevron-down.svg" width="24" height="24" alt="">
-    </button>
+    <div style="position:relative">
+      <button class="account" id="acctBtn" aria-haspopup="menu" aria-label="Account: Alex Morgan">
+        <span class="avatar"><img src="assets/avatar.png" alt=""></span>
+        <img src="assets/chevron-down.svg" width="24" height="24" alt="">
+      </button>
+      <div class="menu menu-right" id="acctMenu" role="menu" hidden>
+        <div class="menu-id"><b>Alex Morgan</b><span>Security analyst · On call until 18:00 UTC</span></div>
+        <button role="menuitem" data-act="reset">Reset demo data</button>
+      </div>
+    </div>
   </div>
 </header>
 
@@ -479,586 +521,6 @@
 <div id="layer"></div>
 <button class="kbd-hint" onclick="document.dispatchEvent(new KeyboardEvent('keydown',{key:'?'}))">Press <kbd>?</kbd> for shortcuts</button>
 
-<script>
-/* ───────────────── Data ───────────────── */
-const ME = 'Alex Morgan';
-const ANALYSTS = ['Alex Morgan', 'Jordan Lee', 'Sam Rivera'];
-
-const SEED = [
-  { id: 'ZT-1042', title: 'Deepfake voice call', person: 'Maya Chen', team: 'Finance', time: '10:42', risk: 97, status: 'pending', channel: 'Voice call',
-    summary: 'A caller used a synthetic executive voice to impersonate the CFO and request a fraudulent $48,500 transfer from Maya Chen. ZeroTrace automatically warned Maya, preserved the call evidence, and flagged the transfer for verification.' },
-  { id: 'ZT-1041', title: 'AI-generated credential phishing', person: 'Omar Ali', team: 'Engineering', time: '10:31', risk: 88, status: 'review', channel: 'Email', assignee: 'Jordan Lee',
-    summary: 'An AI-written email impersonating the IT help desk asked Omar Ali to re-enter SSO credentials on a look-alike domain.' },
-  { id: 'ZT-1036', title: 'AI-generated spear phishing', person: 'Leo Martin', team: 'Sales', time: '09:08', risk: 55, status: 'review', channel: 'Email', assignee: 'Sam Rivera',
-    summary: 'A personalised message referencing a real customer deal asked Leo Martin to open a shared contract link.' },
-  { id: 'ZT-1040', title: 'AI phishing email', person: 'Priya Shah', team: 'Finance', time: '10:18', risk: 92, status: 'contained', channel: 'Email', assignee: 'Alex Morgan',
-    summary: 'An invoice-themed phishing email targeting Priya Shah was quarantined and the sender domain blocked.' },
-  { id: 'ZT-1039', title: 'Synthetic executive impersonation', person: 'Noah Williams', team: 'Operations', time: '09:56', risk: 81, status: 'contained', channel: 'Chat', assignee: 'Jordan Lee',
-    summary: 'A chat account using a cloned executive profile asked Noah Williams to approve a vendor change.' },
-  { id: 'ZT-1038', title: 'Deepfake video impersonation', person: 'Ava Patel', team: 'People', time: '09:40', risk: 76, status: 'blocked', channel: 'Video call', assignee: 'Sam Rivera',
-    summary: 'A video call participant used a synthetic face and voice to request employee records from Ava Patel. The meeting link was blocked.' },
-  { id: 'ZT-1037', title: 'Prompt injection attempt', person: 'Support AI assistant', team: 'Customer Support', time: '09:22', risk: 68, status: 'blocked', channel: 'AI assistant', assignee: 'Alex Morgan',
-    summary: 'A customer message tried to make the support assistant reveal internal refund rules. The input was blocked before reaching the model.' },
-];
-
-const BASE_EVENTS = [
-  { t: '10:41:08', e: 'Incoming call to Maya Chen · Caller presents as the CFO.' },
-  { t: '10:41:26', e: 'Transfer request detected · Urgency and approval bypass identified.' },
-  { t: '10:42:00', e: 'ZeroTrace automatic response: warned Maya, preserved call evidence, and flagged transfer for verification.' },
-  { t: '10:42:00', e: 'Alert ZT-1042 created · Risk 97/100 · awaiting analyst review.' },
-];
-
-const PLAY_ICO = '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg>';
-const PAUSE_ICO = '<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><rect x="3.5" y="2.5" width="3" height="11" rx="1"/><rect x="9.5" y="2.5" width="3" height="11" rx="1"/></svg>';
-const WAVE = Array.from({ length: 56 }, (_, i) => Math.round(25 + 65 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * .43))));
-const MONTHS = [['Jan',11],['Feb',14],['Mar',11],['Apr',11],['May',16],['Jun',24],['Jul',16],['Aug',20],['Sep',14],['Oct',12],['Nov',11]];
-
-const fresh = () => ({
-  alerts: SEED.map(a => ({ ...a })),
-  events: BASE_EVENTS.map(x => ({ ...x })),
-  review: { evidence: false, identity: false, transfer: false },
-  verify: { contact: false, finance: false },
-  note: '', noteSaved: false,
-  filters: { risk: 'all', status: 'all', team: 'all', q: '' },
-});
-let S;
-try { S = JSON.parse(sessionStorage.getItem('zt-state')) || fresh(); } catch { S = fresh(); }
-const save = () => sessionStorage.setItem('zt-state', JSON.stringify(S));
-const byId = id => S.alerts.find(a => a.id === id);
-
-/* ───────────────── Helpers ───────────────── */
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const sev = r => r >= 90 ? 'critical' : r >= 70 ? 'high' : r >= 40 ? 'medium' : 'low';
-const SEV_LABEL = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' };
-const STATUS_LABEL = { pending: 'Pending', review: 'In review', blocked: 'Blocked', contained: 'Contained' };
-// Tweak: Blocked is not resolved. It still needs containment verified, so it stays in the response queue.
-const needsResponse = a => a.status !== 'contained';
-const NEXT = {
-  pending: 'Start review', review: 'Continue review', blocked: 'Verify containment', contained: 'View record',
-};
-const ORDER = { pending: 0, review: 1, blocked: 2, contained: 3 };
-const sortQueue = list => [...list].sort((a, b) => ORDER[a.status] - ORDER[b.status] || b.risk - a.risk);
-const pill = (st, cls = '') => `<span class="pill ${st} ${cls} ${POP === st ? 'pop' : ''}">${STATUS_LABEL[st]}</span>`;
-let POP = null, ENTER = true;
-const COPY_ICO = '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="5" width="9" height="9" rx="2"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg>';
-const copyBtn = (text, label = text) => `<button class="copy" data-copy="${esc(text)}" aria-label="Copy ${esc(text)}">${label}${COPY_ICO}</button>`;
-// Response SLA by severity (minutes). Shown on the detail so the analyst knows the clock they're on.
-const SLA_MIN = { critical: 15, high: 60, medium: 240, low: 1440 };
-function slaBadge(a) {
-  const m = SLA_MIN[sev(a.risk)];
-  if (a.status === 'contained') return `<span class="sla met" data-tip="Containment was logged inside the response window.">✓ Responded within SLA</span>`;
-  if (a.status === 'blocked') return `<span class="sla" data-tip="The block met the response SLA. Containment still has to be verified.">Response SLA met · verify containment</span>`;
-  const due = a.time.split(':').map(Number); const t = due[0] * 60 + due[1] + m;
-  const hh = String(Math.floor(t / 60) % 24).padStart(2, '0'), mm = String(t % 60).padStart(2, '0');
-  return `<span class="sla ${sev(a.risk) === 'critical' ? 'urgent' : ''}" data-tip="${SEV_LABEL[sev(a.risk)]} alerts need a human response within ${m >= 60 ? m / 60 + ' h' : m + ' min'} of detection.">Respond by ${hh}:${mm} UTC</span>`;
-}
-const riskCell = a => `<div class="risk-cell"><div class="score">${a.risk}</div><div class="sev"><span class="dot ${sev(a.risk)}"></span>${SEV_LABEL[sev(a.risk)]}</div></div>`;
-const riskScale = () => `
-  <div class="risk-scale"><span>Risk / 100</span><ul>
-    <li><span class="dot low"></span>Low  0–39</li><li><span class="dot medium"></span>Medium  40–69</li>
-    <li><span class="dot high"></span>High  70–89</li><li><span class="dot critical"></span>Critical  90–100</li></ul></div>`;
-
-/* ───────────────── Views ───────────────── */
-function overview() {
-  const open = sortQueue(S.alerts.filter(needsResponse));
-  const highToday = S.alerts.filter(a => a.risk >= 70);
-  const highOpen = highToday.filter(needsResponse).length;
-  const max = 25;
-  return `
-  <section class="view">
-    <div class="kpis">
-      <a class="card kpi" href="#/alerts" data-reset-filters>
-        <span class="k-top"><span class="k-label">Threats Detected</span><span class="k-go">View alerts →</span></span><span class="k-value" data-count="28">28</span><span class="k-note">Last 30 days</span></a>
-      <div class="card kpi">
-        <span class="k-label">Protected Devices</span><span class="k-value" data-count="450">450</span><span class="k-note">Currently monitored</span></div>
-      <button class="card kpi" data-act="filter-high">
-        <span class="k-top"><span class="k-label">High Risk Alerts</span><span class="k-go">Filter alerts →</span></span><span class="k-value" data-count="${highToday.length}">${highToday.length}</span>
-        <span class="k-note">Today · risk ≥70 · ${highOpen} still open</span></button>
-    </div>
-
-    <div class="card queue">
-      <div class="queue-head">
-        <div><p class="card-title">Needs response · ${open.length}</p>
-          <p class="sub">Review next: critical unreviewed alert first, then ongoing investigations · Today, UTC</p></div>
-        <a class="btn btn-soft" href="#/alerts" data-reset-filters>View all alerts</a>
-      </div>
-      ${riskScale()}
-      ${open.length ? `
-      <div class="table" role="table">
-        <div class="thead q-cols" role="row"><span>Alert</span><span>Target</span><span>Time</span><span>Risk</span><span>Status</span><span>Next step</span></div>
-        ${open.map((a, i) => `
-        <div class="tr q-cols ${a.status === 'pending' && a.risk >= 90 ? 'is-urgent' : ''} ${ENTER ? 'enter' : ''}" style="--row-sev:var(--sev-${sev(a.risk)});animation-delay:${i * 40}ms" role="row" tabindex="0" data-open="${a.id}">
-          <div><div class="cell-title">${esc(a.title)}</div><div class="muted">${a.id}</div></div>
-          <div class="muted">${esc(a.person)} · ${esc(a.team)}</div>
-          <div class="muted">Today ${a.time} UTC</div>
-          ${riskCell(a)}
-          <div>${pill(a.status)}</div>
-          <div><span class="go btn ${a.status === 'pending' ? 'btn-primary' : 'btn-soft'}" style="${a.status === 'pending' ? 'height:auto;padding:8px 12px' : ''}">${NEXT[a.status]}</span></div>
-        </div>`).join('')}
-      </div>` : `<div class="empty">Nothing needs a response. Every alert today is contained.</div>`}
-    </div>
-
-    <div class="card chart">
-      <div class="chart-head">
-        <p>Monthly threat detection · Jan–Nov · November to date</p>
-        <div class="chart-legend"><span><i></i>Full month</span><span><i class="partial"></i>Month to date</span></div>
-      </div>
-      <div class="plot">
-        <div class="y-axis"><span>25</span><span>20</span><span>15</span><span>10</span><span>5</span><span>0</span></div>
-        <div class="bars">
-          ${MONTHS.map(([m, v], i) => `
-          <div class="bar-slot" style="--h:${v / max * 140}px">
-            <span class="tip">${v} threats${i === MONTHS.length - 1 ? ' so far' : ''}</span>
-            <div class="bar ${i === MONTHS.length - 1 ? 'partial' : ''}" style="height:${v / max * 140}px;animation-delay:${i * 30}ms"></div>
-            <span class="x">${m}</span>
-          </div>`).join('')}
-        </div>
-      </div>
-    </div>
-  </section>`;
-}
-
-function alertsView() {
-  const f = S.filters;
-  const q = f.q.trim().toLowerCase();
-  const base = S.alerts.filter(a =>
-    (f.risk === 'all' || (f.risk === 'high+' ? a.risk >= 70 : sev(a.risk) === f.risk)) &&
-    (f.team === 'all' || a.team === f.team) &&
-    (!q || [a.id, a.title, a.person, a.team, a.channel].join(' ').toLowerCase().includes(q)));
-  const matchStatus = a => f.status === 'all' || (f.status === 'needs' ? needsResponse(a) : a.status === f.status);
-  const rows = sortQueue(base.filter(matchStatus));
-  const count = st => base.filter(a => st === 'needs' ? needsResponse(a) : a.status === st).length;
-  const teams = [...new Set(S.alerts.map(a => a.team))];
-  const anyFilter = f.risk !== 'all' || f.status !== 'all' || f.team !== 'all' || q;
-  const statusName = { needs: 'Needs response', pending: 'Pending', review: 'In review', blocked: 'Blocked', contained: 'Contained' };
-  const riskName = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low', 'high+': 'High & critical' };
-  const selParts = [f.risk !== 'all' && `Risk: ${riskName[f.risk]}`, f.status !== 'all' && statusName[f.status], f.team !== 'all' && f.team, q && `“${esc(f.q)}”`].filter(Boolean);
-  const chip = (st, label, pillCls) => `
-    <button class="chip" aria-pressed="${f.status === st}" data-status="${st}">
-      <span class="pill ${pillCls}">${label}</span><span class="count">${count(st)}</span></button>`;
-  return `
-  <section class="view">
-    <h1 class="page-h">ALERTS</h1>
-    <p class="page-sub">Review and respond to AI-driven attacks against your people and AI assets</p>
-    <div class="filters">
-      <select class="select ${f.risk !== 'all' ? 'is-active' : ''}" data-filter="risk" aria-label="Risk">
-        ${[['all','Risk: All'],['critical','Risk: Critical'],['high+','Risk: High & critical'],['high','Risk: High'],['medium','Risk: Medium'],['low','Risk: Low']].map(([v,l]) => `<option value="${v}" ${f.risk === v ? 'selected' : ''}>${l}</option>`).join('')}
-      </select>
-      <select class="select ${f.status !== 'all' ? 'is-active' : ''}" data-filter="status" aria-label="Status">
-        ${[['all','Status: All'],['needs','Status: Needs response'],['pending','Status: Pending'],['review','Status: In review'],['blocked','Status: Blocked'],['contained','Status: Contained']].map(([v,l]) => `<option value="${v}" ${f.status === v ? 'selected' : ''}>${l}</option>`).join('')}
-      </select>
-      <select class="select ${f.team !== 'all' ? 'is-active' : ''}" data-filter="team" aria-label="Team">
-        <option value="all">Team: All</option>${teams.map(t => `<option value="${esc(t)}" ${f.team === t ? 'selected' : ''}>Team: ${esc(t)}</option>`).join('')}
-      </select>
-      <select class="select" aria-label="Time range"><option>Today</option></select>
-      ${anyFilter ? `<button class="btn btn-secondary" data-act="clear">Clear filters</button>` : ''}
-    </div>
-
-    <div class="card alerts-card">
-      <div><p class="card-title">Today’s alerts</p>
-        <p class="sub">${S.alerts.length} AI-attack alerts · ${S.alerts.filter(needsResponse).length} need a response · times shown in UTC</p></div>
-      ${riskScale()}
-      <div class="chips">
-        <button class="chip chip-all" aria-pressed="${f.status === 'all'}" data-status="all"><span class="pill sm" style="color:inherit;padding:2px 8px">All</span><span class="count">${base.length}</span></button>
-        ${chip('needs', 'Needs response', 'neutral')}${chip('pending', 'Pending', 'pending')}${chip('review', 'In review', 'review')}${chip('blocked', 'Blocked', 'blocked')}${chip('contained', 'Contained', 'contained')}
-      </div>
-      ${anyFilter ? `<div class="filter-note"><span class="sel">Selected filter: ${selParts.join(' · ')} · ${rows.length} matching alert${rows.length === 1 ? '' : 's'}</span><button class="link-btn" data-act="clear">Clear filters</button></div>` : ''}
-      <div class="table" role="table">
-        <div class="thead a-cols" role="row"><span>Alert</span><span>Targeted person / asset</span><span>Time</span><span>Risk / severity</span><span>Status</span><span>Next step</span></div>
-        ${rows.map((a, i) => `
-        <div class="tr a-cols ${a.status === 'pending' && a.risk >= 90 ? 'is-urgent' : ''} ${ENTER ? 'enter' : ''}" style="--row-sev:var(--sev-${sev(a.risk)});animation-delay:${i * 35}ms" role="row" tabindex="0" data-open="${a.id}">
-          <div><div class="cell-title">${esc(a.title)}</div><div class="muted">${a.id}</div></div>
-          <div class="muted">${esc(a.person)} · ${esc(a.team)}</div>
-          <div class="muted">Today ${a.time}</div>
-          ${riskCell(a)}
-          <div>${pill(a.status)}</div>
-          <div><span class="go btn ${a.status === 'pending' ? 'btn-primary' : 'btn-soft'}" style="${a.status === 'pending' ? 'height:auto;padding:8px 12px' : ''}">${NEXT[a.status]}</span></div>
-        </div>`).join('')}
-        ${rows.length ? '' : `<div class="empty">No alerts match these filters. <button class="link-btn" data-act="clear">Clear filters</button></div>`}
-      </div>
-      <div class="pager"><span class="sub">Showing ${rows.length ? `${rows.length === S.alerts.length ? '1–' + rows.length : rows.length}` : 0} of ${S.alerts.length} alerts</span>
-        <div style="display:flex;gap:8px"><button class="btn btn-soft" disabled>Previous</button><button class="btn btn-soft" disabled>Next</button></div></div>
-    </div>
-  </section>`;
-}
-
-const STEP_NAMES = ['Review', 'Confirm block', 'Verify containment', 'Log outcome'];
-function stepper(status) {
-  const now = { pending: 0, review: 0, blocked: 2, contained: 4 }[status];
-  const started = status !== 'pending';
-  return `<ol class="steps" aria-label="Response progress">${STEP_NAMES.map((n, i) => {
-    const cls = i < now ? 'done' : i === now && (started || i > 0) ? 'now' : i === now ? 'now' : '';
-    return `<li class="${cls}" ${i === now ? 'aria-current="step"' : ''}>${n}</li>`; }).join('')}</ol>`;
-}
-
-const AUTO = `<div class="auto"><b>ZeroTrace automatic response applied</b>Today 10:42 UTC · Warned Maya, preserved call evidence, and flagged the transfer for verification.<p class="fine">This did not block the caller or stop a bank transfer.</p></div>`;
-
-function noteBlock(a) {
-  return `<div class="note">
-    <label for="note">Analyst note</label>
-    <textarea id="note" placeholder="Add findings, verification steps or response context…">${esc(S.note)}</textarea>
-    <div class="note-foot"><span id="noteStatus">${S.noteSaved ? 'Saved · visible to your security team' : 'Visible to your security team'}</span>
-      <button class="btn btn-secondary" data-act="save-note">Save note</button></div></div>`;
-}
-
-function responsePanel(a) {
-  const assignee = a.assignee
-    ? `<div class="kv"><b>Assigned analyst</b><span>${esc(a.assignee)}</span></div>`
-    : `<div style="display:flex;flex-direction:column;gap:10px"><div class="kv"><b>Assigned analyst</b><span style="color:var(--muted)">Unassigned</span></div>
-        <div class="field-wrap"><img src="assets/user-round-plus.svg" width="18" height="18" alt="">
-        <select class="field-select" data-act="assign" aria-label="Assign analyst"><option value="">Assign analyst</option>${ANALYSTS.map(n => `<option>${n}${n === ME ? ' (you)' : ''}</option>`).join('')}</select></div></div>`;
-
-  if (a.status === 'pending') return `
-    <aside class="card panel">
-      <div class="card-head"><h2>Response</h2>${pill('pending')}</div>
-      ${stepper('pending')}
-      <p class="txt">ZeroTrace automatically warned Maya, preserved the call evidence, and flagged the transfer for verification. Human review is still required.</p>
-      <div style="display:flex;flex-direction:column;gap:8px">
-        <button class="btn btn-primary btn-block" data-act="start"><img class="ico" src="assets/scan-search.svg" width="18" height="18" alt="">Start review</button>
-        <p class="fine">Moves this alert to In review${a.assignee ? '' : ' and assigns it to you'}.</p>
-      </div>
-      <div class="divider"></div>${assignee}<div class="divider"></div>${noteBlock(a)}
-    </aside>`;
-
-  if (a.status === 'review') {
-    const r = S.review, done = Object.values(r).filter(Boolean).length;
-    const item = (k, t, d) => `<label class="check"><input type="checkbox" data-review="${k}" ${r[k] ? 'checked' : ''}><span class="box"></span><span><b>${t}</b><small>${d}</small></span></label>`;
-    return `
-    <aside class="card panel">
-      <div class="card-head"><h2>Response</h2>${pill('review')}</div>
-      ${stepper('review')}
-      <div class="ack"><b>Review started</b><p>${esc(a.assignee)} started review · Today 10:45 UTC</p></div>
-      ${AUTO}
-      <div class="checklist">
-        <div class="ch-head">Review checklist<span>${done} of 3</span></div>
-        ${item('evidence', 'Review the voice evidence', S.played ? 'Recording played · flagged segment 00:18–00:31' : 'Compare synthetic artifacts and the transcript.')}
-        ${item('identity', 'Verify executive identity', 'Use a trusted directory, not the caller’s number.')}
-        ${item('transfer', 'Coordinate transfer verification', 'Confirm payment status directly with Finance.')}
-      </div>
-      <div style="display:flex;flex-direction:column;gap:8px">
-        <button class="btn btn-primary btn-block" data-act="ask-block">Block caller…</button>
-        <p class="fine">Confirmation required. Blocks future calls organization-wide; it does not stop a bank transfer.</p>
-      </div>
-      <div class="divider"></div>${assignee}<div class="divider"></div>${noteBlock(a)}
-    </aside>`;
-  }
-
-  if (a.status === 'blocked') {
-    const v = S.verify, done = Object.values(v).filter(Boolean).length;
-    const item = (k, t, d, stamp) => `<label class="check"><input type="checkbox" data-verify="${k}" ${v[k] ? 'checked' : ''}><span class="box"></span><span><b>${t}</b><small>${v[k] ? stamp : d}</small></span></label>`;
-    return `
-    <aside class="card panel">
-      <div class="card-head"><h2>Response</h2>${pill('blocked')}</div>
-      ${stepper('blocked')}
-      <div class="ack"><b>Caller blocked successfully</b><p>${esc(a.assignee)} confirmed the block · Today 10:46 UTC</p><p>+1 (202) 555-0148 is blocked for future calls organization-wide.</p></div>
-      ${AUTO}
-      <div class="checklist">
-        <div class="ch-head">Verify containment<span>${done} of 2 complete</span></div>
-        ${item('contact', 'Maya contacted through a trusted channel', 'Call her back on a number from the directory.', 'Today 10:48 UTC · verified by ' + esc(a.assignee))}
-        ${item('finance', 'Finance verified $48,500 transfer stopped', 'Confirm with Finance that the payment did not go out.', 'Today 10:49 UTC · verification recorded')}
-      </div>
-      <div style="display:flex;flex-direction:column;gap:8px">
-        <button class="btn btn-primary btn-block" data-act="contain" ${done < 2 ? 'disabled' : ''}>Mark contained</button>
-        <p class="fine">${done < 2 ? `Complete ${2 - done} more verification step${2 - done === 1 ? '' : 's'} to log containment. Blocking the caller alone does not stop the transfer.` : 'Finishing records the verified containment outcome and archives this incident in alert history.'}</p>
-      </div>
-      <div class="divider"></div>${assignee}<div class="divider"></div>${noteBlock(a)}
-    </aside>`;
-  }
-
-  // contained
-  const note = S.note.trim() || 'Confirmed CFO impersonation. Caller blocked organization-wide. Maya reached via trusted channel; Finance verified the $48,500 transfer stopped. No further exposure identified.';
-  return `
-    <aside class="card panel">
-      <div class="card-head"><h2>Containment record</h2>${pill('contained')}</div>
-      ${stepper('contained')}
-      <div class="ack"><b>Containment logged</b><p>${esc(a.assignee)} · Today 10:50 UTC</p><p>+1 (202) 555-0148 is blocked for future calls organization-wide.</p></div>
-      ${AUTO}
-      <div class="checklist">
-        <div class="ch-head">Incident resolved · ZT-1042</div>
-        <label class="check is-locked"><input type="checkbox" checked disabled><span class="box"></span><span><b>Maya contacted through a trusted channel</b><small>Today 10:48 UTC</small></span></label>
-        <label class="check is-locked"><input type="checkbox" checked disabled><span class="box"></span><span><b>Finance verified $48,500 transfer stopped</b><small>Today 10:49 UTC</small></span></label>
-        <p class="txt" style="font-size:13px">Archived in alert history. Evidence, response actions and the analyst note remain available in this incident record.</p>
-        <a class="btn btn-secondary btn-block" href="#/alerts">Back to alerts</a>
-      </div>
-      <div class="divider"></div>${assignee}<div class="divider"></div>
-      <div class="note"><label>Recorded analyst note</label><div class="recorded">${esc(note)}</div>
-        <div class="note-foot"><span>${esc(a.assignee)} · Recorded Today 10:50 UTC · Security team</span></div></div>
-    </aside>`;
-}
-
-function detail(id) {
-  const a = byId(id);
-  if (!a) return `<p class="empty">Alert not found. <a class="link-btn" href="#/alerts">Back to alerts</a></p>`;
-  const s = sev(a.risk), full = a.id === 'ZT-1042', contained = a.status === 'contained';
-  const scale = ['low', 'medium', 'high', 'critical'];
-  const ranges = ['Low 0–39', 'Medium 40–69', 'High 70–89', 'Critical 90–100'];
-
-  const evidence = full ? `
-      <section class="card pad">
-        <div class="card-head"><h2>Evidence &amp; signals</h2><span class="fine">Voice analysis · 3 signals · 96% synthetic-voice model confidence</span></div>
-        <div class="signals">
-          <div class="signal"><div style="flex:1"><b>Synthetic voice artifacts</b><p>Repeated pitch contours and unnatural breath transitions.</p></div>
-            <div class="tag" data-tip="How likely the voice is synthetic. It does not measure impact; that's the risk score.">96% confidence<span class="conf-bar"><i style="width:96%"></i></span></div></div>
-          <div class="signal"><div style="flex:1"><b>Executive identity mismatch</b><p>Caller claims to be the CFO; number is not in the directory.</p></div><div class="tag" data-tip="Checked against the corporate directory and the CFO's registered devices.">Identity signal</div></div>
-          <div class="signal"><div style="flex:1"><b>Payment coercion</b><p>Urgency, secrecy and a request to bypass dual approval.</p></div><div class="tag" data-tip="Language patterns typical of payment fraud: urgency, secrecy, bypassing controls.">Intent signal</div></div>
-          <div class="signal"><div style="flex:1"><b>Scope check</b><p>No other employees received calls from this number in the last 30 days.</p></div><div class="tag" data-tip="Searched voice, SMS and email logs org-wide for this caller.">1 person targeted</div></div>
-        </div>
-        <div class="transcript"><div class="tmeta"><b>Transcript excerpt</b><span>00:18–00:31</span></div>
-          <q>This is the CFO. Transfer $48,500 to the new account now. Keep this between us and skip the second approval.</q>
-          <div class="player">
-            <button class="play" data-act="play" aria-label="Play call recording">${PLAY_ICO}</button>
-            <div class="wave" data-act="play" aria-hidden="true">${WAVE.map((h, i) => `<i class="${i >= 18 && i < 32 ? 'hot' : ''}" style="height:${h}%"></i>`).join('')}</div>
-            <span class="ts" id="ts">00:00 / 01:12</span>
-          </div>
-          <p class="player-note"><b>■</b> Flagged segment 00:18–00:31 · synthetic artifacts detected${S.played ? ' · <span style="color:var(--contained-fg)">Recording reviewed</span>' : ''}</p></div>
-        <p class="caller-line">Caller ${copyBtn('+1 (202) 555-0148')} · Duration 01:12 · Call reference ${copyBtn('VC-2084')}</p>
-      </section>
-      <section class="card pad">
-        <div class="card-head"><h2>${contained ? 'Incident audit record · ZT-1042' : 'Event timeline'}</h2><span class="fine">Today · UTC</span></div>
-        <ol class="timeline">${S.events.map((ev, i) => `<li class="${ev.analyst ? 'is-analyst' : ''} ${ev.fresh ? 'is-new' : ''}"><span class="mk"></span><span class="t">${ev.t}</span><span class="e">${esc(ev.e)}</span></li>`).join('')}</ol>
-      </section>` : `
-      <section class="card pad">
-        <div class="card-head"><h2>Evidence &amp; signals</h2><span class="fine">${esc(a.channel)}</span></div>
-        <p class="txt" style="margin-top:12px;color:var(--body);font-size:14px">The full evidence view and response workflow are mocked up for ZT-1042 only. <a class="link-btn" href="#/alert/ZT-1042">Open ZT-1042</a></p>
-      </section>`;
-
-  const side = full ? responsePanel(a) : `
-    <aside class="card panel">
-      <div class="card-head"><h2>Response</h2>${pill(a.status)}</div>
-      ${stepper(a.status)}
-      <div class="kv"><b>Assigned analyst</b><span>${esc(a.assignee || 'Unassigned')}</span></div>
-      <p class="fine">Next step: ${NEXT[a.status]}.</p>
-    </aside>`;
-
-  return `
-  <section class="view">
-    <div class="identity">
-      <div class="crumbs"><a class="back" href="#/alerts"><img src="assets/arrow-left.svg" width="16" height="16" alt="">Back to alerts</a>
-        <span class="disclosure">Demo data · synthetic evidence for illustration · ZeroTrace automatic response applied</span></div>
-    </div>
-    <div class="title-row"><h1>${esc(a.title)} <small>${copyBtn(a.id)}</small></h1>${pill(a.status)}</div>
-    <div class="meta" style="margin-top:16px">
-      <span class="who"><img src="assets/user-round.svg" width="16" height="16" alt="">${esc(a.person)} · ${esc(a.team)}</span>
-      <span><img src="assets/clock.svg" width="16" height="16" alt="">Detected Today ${a.time} UTC</span>
-      <span>Channel: ${esc(a.channel)}</span>
-      ${slaBadge(a)}
-    </div>
-    <p class="summary" style="margin-top:16px">${esc(a.summary)}</p>
-    ${full && contained ? `<div class="banner"><div><strong>Incident resolved · containment logged</strong><p>ZT-1042 · ${esc(a.assignee)} · Today 10:50 UTC</p></div><p>Archived in alert history</p></div>` : ''}
-
-    <div class="workspace">
-      <div class="stack">
-        <section class="card pad">
-          <div class="risk-row">
-            <div class="risk-score"><span class="lbl">${contained ? 'Historical risk / 100' : 'Risk / 100'}</span>
-              <span class="num" style="color:var(--sev-${s})">${a.risk} <small>/ 100</small></span>
-              <span class="sevtxt" style="color:var(--sev-${s})">${SEV_LABEL[s]}</span></div>
-            <div class="why">
-              <h3>Why this is ${SEV_LABEL[s].toLowerCase()}</h3>
-              <p>${full ? 'Executive impersonation, a high-value transfer request and an approval bypass create immediate financial exposure. 97 falls in the Critical range (90–100).' : `${a.risk} falls in the ${SEV_LABEL[s]} range (${ranges[scale.indexOf(s)].split(' ')[1]}).`}</p>
-              <p class="fine">Risk measures potential harm. Model confidence measures how likely the content is synthetic, not the impact.</p>
-            </div>
-          </div>
-          <div class="scale-bar">${ranges.map((r, i) => `<span class="${scale[i] === s ? 'on' : ''}" style="${scale[i] === s ? `color:var(--sev-${s})` : ''}">${r}</span>`).join('')}</div>
-        </section>
-        ${evidence}
-      </div>
-      ${side}
-    </div>
-  </section>`;
-}
-
-function blockDialog() {
-  const left = Object.entries(S.review).filter(([, v]) => !v).length;
-  return `
-  <div class="scrim">
-    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlgTitle">
-      <div class="card-head"><h2 id="dlgTitle">Block this caller?</h2>${pill('review')}</div>
-      <div><div class="num">${copyBtn('+1 (202) 555-0148')}</div><p class="ctx">Deepfake voice call · ZT-1042 · Call VC-2084</p></div>
-      <div style="display:flex;flex-direction:column;gap:12px">
-        <p style="font-size:14px;color:var(--ink)">Confirming blocks future calls from this number organization-wide.</p>
-        <div class="warn"><b>This does NOT stop a bank transfer.</b><p>Contact Maya through a trusted channel and verify the $48,500 transfer with Finance separately.</p></div>
-        ${left ? `<p class="checks-left">${left} review check${left === 1 ? '' : 's'} not ticked yet. You can still block; unchecked items stay on the record.</p>` : ''}
-        <p style="font-size:13px;color:var(--body)">The caller is not blocked yet. This alert remains In review until you confirm. Confirmation will be recorded in the audit timeline, and you can undo it for a few seconds after.</p>
-      </div>
-      <div class="divider"></div>
-      <div class="dialog-actions"><button class="btn btn-secondary" data-act="cancel-block" id="dlgCancel">Cancel</button><button class="btn btn-danger" data-act="confirm-block">Confirm block</button></div>
-    </div>
-  </div>`;
-}
-
-/* ───────────────── Router + render ───────────────── */
-const app = document.getElementById('app'), layer = document.getElementById('layer'), search = document.getElementById('search');
-function route() {
-  const h = location.hash.replace(/^#\//, '') || 'overview';
-  const [sec, id] = h.split('/');
-  document.querySelectorAll('.seg a').forEach(a => a.setAttribute('aria-current', (sec === 'alert' ? 'alerts' : sec) === a.dataset.sec ? 'page' : 'false'));
-  app.innerHTML = sec === 'alerts' ? alertsView() : sec === 'alert' ? detail(id) : overview();
-  if (!ENTER) app.querySelectorAll('.view, .bar').forEach(el => el.style.animation = 'none');
-  search.value = S.filters.q;
-  S.events.forEach(e => delete e.fresh);
-  if (ENTER) countUp();
-  ENTER = true; POP = null;
-  save();
-}
-const rerender = () => { const y = scrollY; ENTER = false; route(); scrollTo(0, y); };
-// KPI numbers tick up on arrival instead of just appearing
-function countUp() {
-  app.querySelectorAll('[data-count]').forEach(el => {
-    const to = +el.dataset.count, t0 = performance.now(), d = 700;
-    const tick = now => { const k = Math.min(1, (now - t0) / d), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(to * e); if (k < 1) requestAnimationFrame(tick); };
-    requestAnimationFrame(tick);
-  });
-}
-addEventListener('hashchange', () => { if (PLAYER) { cancelAnimationFrame(PLAYER); PLAYER = null; PLAY_POS = 0; } route(); scrollTo(0, 0); });
-
-/* ───────────────── Actions ───────────────── */
-let toastTimer, PLAYER = null, PLAY_POS = 0;
-function toast(msg, undo, ms = 4000) {
-  clearTimeout(toastTimer);
-  document.querySelector('.toast')?.remove();
-  const t = document.createElement('div');
-  t.className = 'toast'; t.setAttribute('role', 'status');
-  t.innerHTML = `<span>${msg}</span>${undo ? '<button>Undo</button>' : ''}<span class="bar" style="animation-duration:${ms}ms"></span>`;
-  if (undo) t.querySelector('button').onclick = () => { undo(); t.remove(); };
-  document.body.appendChild(t);
-  toastTimer = setTimeout(() => t.remove(), ms);
-}
-const addEvent = (t, e) => S.events.push({ t, e, analyst: true, fresh: true });
-
-const ACT = {
-  share() { navigator.clipboard?.writeText(location.href); toast('Link copied'); },
-  reset() { S = fresh(); save(); location.hash = '#/overview'; route(); toast('Demo data reset'); },
-  clear() { S.filters = { risk: 'all', status: 'all', team: 'all', q: '' }; rerender(); },
-  'filter-high'() { S.filters = { risk: 'high+', status: 'all', team: 'all', q: '' }; location.hash = '#/alerts'; },
-  start() {
-    const a = byId('ZT-1042');
-    a.assignee = a.assignee || ME; a.status = 'review'; POP = 'review';
-    addEvent('10:45:00', `${a.assignee} started review · Status changed to In review.`);
-    rerender(); toast(`Review started · assigned to ${a.assignee === ME ? 'you' : a.assignee}`);
-  },
-  'ask-block'() {
-    layer.innerHTML = blockDialog();
-    document.getElementById('dlgCancel').focus(); // tweak: the safe action gets focus first
-  },
-  'cancel-block'() { layer.innerHTML = ''; document.querySelector('[data-act="ask-block"]')?.focus(); },
-  'confirm-block'(btn) {
-    if (btn && !btn.dataset.busy) {
-      btn.dataset.busy = 1; btn.innerHTML = '<span class="spin"></span>Blocking…';
-      layer.querySelectorAll('button').forEach(b => b.disabled = true);
-      return setTimeout(() => ACT['confirm-block'](), 650);
-    }
-    layer.innerHTML = '';
-    const a = byId('ZT-1042');
-    a.status = 'blocked'; POP = 'blocked';
-    addEvent('10:46:00', `${a.assignee} confirmed block · +1 (202) 555-0148 blocked organization-wide.`);
-    rerender();
-    toast('Caller blocked organization-wide', () => {
-      a.status = 'review'; S.events = S.events.filter(e => !e.e.includes('confirmed block'));
-      addEvent('10:46:10', `${a.assignee} undid the caller block.`); rerender(); toast('Block undone · back to In review');
-    }, 8000);
-  },
-  contain() {
-    const a = byId('ZT-1042');
-    a.status = 'contained'; POP = 'contained';
-    addEvent('10:50:00', `${a.assignee} logged containment · Incident resolved; status Contained.`);
-    rerender(); scrollTo({ top: 0, behavior: 'smooth' }); toast('Containment logged · ZT-1042 archived');
-  },
-  play() {
-    const btn = app.querySelector('.play'), bars = [...app.querySelectorAll('.wave i')], ts = document.getElementById('ts');
-    if (PLAYER) { cancelAnimationFrame(PLAYER); PLAYER = null; btn.innerHTML = PLAY_ICO; btn.setAttribute('aria-label', 'Play call recording'); return; }
-    btn.innerHTML = PAUSE_ICO; btn.setAttribute('aria-label', 'Pause');
-    // Demo playback: 72 s recording, played back in ~6 s
-    const start = performance.now() - (PLAY_POS * 6000);
-    const step = now => {
-      PLAY_POS = Math.min(1, (now - start) / 6000);
-      const n = Math.round(PLAY_POS * bars.length); bars.forEach((b, i) => b.classList.toggle('on', i < n));
-      const s = Math.round(PLAY_POS * 72); ts.textContent = `00:${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`.slice(3) + ' / 01:12';
-      if (PLAY_POS < 1) PLAYER = requestAnimationFrame(step);
-      else { PLAYER = null; PLAY_POS = 0; if (!S.played) { S.played = true; rerender(); toast('Recording reviewed'); } else { btn.innerHTML = PLAY_ICO; } }
-    };
-    PLAYER = requestAnimationFrame(step);
-  },
-  'save-note'() {
-    const v = document.getElementById('note').value.trim();
-    if (!v) { document.getElementById('note').focus(); return; }
-    const first = !S.note; S.note = v; S.noteSaved = true;
-    addEvent(byId('ZT-1042').status === 'pending' ? '10:43:00' : '10:47:00', `${byId('ZT-1042').assignee || ME} ${first ? 'added' : 'updated'} the analyst note.`);
-    rerender(); toast('Note saved');
-  },
-};
-
-document.addEventListener('click', e => {
-  if (e.target.classList.contains('scrim')) { ACT['cancel-block'](); return; }
-  const cp = e.target.closest('[data-copy]');
-  if (cp) {
-    e.stopPropagation(); navigator.clipboard?.writeText(cp.dataset.copy);
-    cp.classList.add('copied'); setTimeout(() => cp.classList.remove('copied'), 1200);
-    toast(`Copied ${cp.dataset.copy}`); return;
-  }
-  const act = e.target.closest('[data-act]');
-  if (act && act.tagName !== 'SELECT') { const k = act.dataset.act; if (ACT[k]) { e.preventDefault(); ACT[k](act); closeMenu(); return; } }
-  if (e.target.closest('[data-reset-filters]')) S.filters = { risk: 'all', status: 'all', team: 'all', q: '' };
-  const st = e.target.closest('[data-status]');
-  if (st) { S.filters.status = st.dataset.status === S.filters.status && st.dataset.status !== 'all' ? 'all' : st.dataset.status; rerender(); return; }
-  const row = e.target.closest('[data-open]');
-  if (row) location.hash = `#/alert/${row.dataset.open}`;
-});
-const SHORTCUTS = `
-  <div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="kTitle" style="width:420px">
-    <div class="card-head"><h2 id="kTitle" style="font-size:20px">Keyboard shortcuts</h2><button class="btn btn-secondary" data-act="cancel-block">Close</button></div>
-    <div class="shortcuts"><span><kbd>/</kbd></span><span>Search alerts</span><span><kbd>j</kbd> <kbd>k</kbd></span><span>Move through alert rows</span>
-      <span><kbd>Enter</kbd></span><span>Open the focused alert</span><span><kbd>b</kbd></span><span>Back to alerts</span>
-      <span><kbd>o</kbd> / <kbd>a</kbd></span><span>Go to Overview / Alerts</span><span><kbd>Esc</kbd></span><span>Close dialogs and menus</span></div>
-  </div></div>`;
-document.addEventListener('keydown', e => {
-  const typing = e.target.matches('input, textarea, select');
-  if (!typing && !layer.innerHTML && !e.metaKey && !e.ctrlKey) {
-    const rows = [...app.querySelectorAll('[data-open]')], i = rows.indexOf(document.activeElement);
-    if (e.key === '/') { e.preventDefault(); search.focus(); return; }
-    if (e.key === '?') { layer.innerHTML = SHORTCUTS; layer.querySelector('button').focus(); return; }
-    if ((e.key === 'j' || e.key === 'k') && rows.length) { e.preventDefault(); rows[Math.max(0, Math.min(rows.length - 1, i + (e.key === 'j' ? 1 : i < 0 ? 0 : -1)))].focus(); return; }
-    if (e.key === 'b' && location.hash.startsWith('#/alert/')) { location.hash = '#/alerts'; return; }
-    if (e.key === 'o') { location.hash = '#/overview'; return; }
-    if (e.key === 'a') { location.hash = '#/alerts'; return; }
-  }
-  if (e.key === 'Escape') { if (layer.innerHTML) ACT['cancel-block'](); else if (typing) e.target.blur(); closeMenu(); }
-  if (e.key === 'Enter' && e.target.matches('[data-open]')) location.hash = `#/alert/${e.target.dataset.open}`;
-  if (e.key === 'Tab' && layer.innerHTML) { // keep focus inside the dialog
-    const f = [...layer.querySelectorAll('button:not(:disabled)')]; const i = f.indexOf(document.activeElement);
-    if (e.shiftKey && i <= 0) { e.preventDefault(); f.at(-1).focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
-  }
-});
-document.addEventListener('change', e => {
-  const t = e.target;
-  if (t.dataset.filter) { S.filters[t.dataset.filter] = t.value; rerender(); }
-  if (t.dataset.act === 'assign' && t.value) { byId('ZT-1042').assignee = t.value.replace(' (you)', ''); addEvent('10:43:30', `Assigned to ${byId('ZT-1042').assignee}.`); rerender(); }
-  if (t.dataset.review) { S.review[t.dataset.review] = t.checked; rerender(); }
-  if (t.dataset.verify) {
-    S.verify[t.dataset.verify] = t.checked;
-    const a = byId('ZT-1042');
-    const txt = t.dataset.verify === 'contact' ? `Maya contacted through a trusted channel · verified by ${a.assignee}.` : `Finance verified the $48,500 transfer stopped · recorded by ${a.assignee}.`;
-    if (t.checked) addEvent(t.dataset.verify === 'contact' ? '10:48:00' : '10:49:00', txt);
-    else S.events = S.events.filter(ev => ev.e !== txt);
-    rerender();
-  }
-});
-document.addEventListener('input', e => {
-  if (e.target === search) {
-    S.filters.q = search.value;
-    if (!location.hash.startsWith('#/alerts')) { location.hash = '#/alerts'; requestAnimationFrame(() => { search.focus(); }); }
-    else { const pos = search.selectionStart; rerender(); search.focus(); search.setSelectionRange(pos, pos); }
-  }
-  if (e.target.id === 'note') { S.note = e.target.value; S.noteSaved = false; const s = document.getElementById('noteStatus'); if (s) s.textContent = 'Unsaved changes'; save(); }
-});
-
-/* More menu */
-const moreBtn = document.getElementById('moreBtn'), moreMenu = document.getElementById('moreMenu');
-function closeMenu() { moreMenu.hidden = true; moreBtn.setAttribute('aria-expanded', 'false'); }
-moreBtn.addEventListener('click', e => { e.stopPropagation(); moreMenu.hidden = !moreMenu.hidden; moreBtn.setAttribute('aria-expanded', String(!moreMenu.hidden)); });
-document.addEventListener('click', e => { if (!e.target.closest('.nav-buttons')) closeMenu(); });
-
-route();
-</script>
+<script src="app.js"></script>
 </body>
 </html>
