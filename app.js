@@ -253,7 +253,11 @@ function slaBadge(a) {
   if (a.status === 'blocked') return `<span class="sla" data-tip="The containment action met the response SLA. Containment still has to be verified.">Response SLA met · verify containment</span>`;
   return `<span class="sla ${sev(a.risk) === 'critical' ? 'urgent' : ''}" data-tip="${SEV_LABEL[sev(a.risk)]} alerts need a human response within ${m >= 60 ? m / 60 + ' h' : m + ' min'} of detection.">Respond by ${hm(a, m * 60)} UTC</span>`;
 }
-const riskCell = a => `<div class="risk-cell"><div class="score">${a.risk}</div><div class="sev"><span class="dot ${sev(a.risk)}"></span>${SEV_LABEL[sev(a.risk)]}</div></div>`;
+// Risk reads first: severity-coloured score, a tinted severity badge and a fill meter.
+// Contained alerts are muted so open threats keep the attention.
+const riskCell = a => `<div class="risk-cell sev-${sev(a.risk)} ${a.status === 'contained' ? 'is-past' : ''}" data-tip="Risk ${a.risk}/100 · ${SEV_LABEL[sev(a.risk)]}${a.status === 'contained' ? ' · contained' : ''}">
+  <div class="rc-top"><span class="score">${a.risk}</span><span class="sev-badge">${SEV_LABEL[sev(a.risk)]}</span></div>
+  <span class="meter"><i style="width:${a.risk}%"></i></span></div>`;
 const riskScale = () => `
   <div class="risk-scale"><span>Risk / 100</span><ul>
     <li><span class="dot low"></span>Low  0–39</li><li><span class="dot medium"></span>Medium  40–69</li>
@@ -458,11 +462,15 @@ function detail(id) {
         <section class="card pad">
           <div class="risk-row">
             <div class="risk-score"><span class="lbl">${contained ? 'Historical risk / 100' : 'Risk / 100'}</span>
-              <span class="num" style="color:var(--sev-${s})">${a.risk} <small>/ 100</small></span><span class="sevtxt" style="color:var(--sev-${s})">${SEV_LABEL[s]}</span></div>
+              <span class="num" style="color:var(--sev-${s})">${a.risk}<small> / 100</small></span><span class="sev-badge lg sev-${s}">${SEV_LABEL[s]}</span></div>
             <div class="why"><h3>Why this is ${SEV_LABEL[s].toLowerCase()}</h3><p>${esc(a.why)}</p>
               <p class="fine">Risk measures potential harm. Model confidence measures how likely the content is synthetic, not the impact.</p></div>
           </div>
-          <div class="scale-bar">${ranges.map((r, i) => `<span class="${scale[i] === s ? 'on' : ''}" style="${scale[i] === s ? `color:var(--sev-${s})` : ''}">${r}</span>`).join('')}</div>
+          <div class="gauge sev-${s}" role="img" aria-label="Risk ${a.risk} of 100, ${SEV_LABEL[s]}">
+            <div class="gauge-track">${[[40, 'low'], [30, 'medium'], [20, 'high'], [10, 'critical']].map(([w, k]) => `<span class="seg seg-${k} ${k === s ? 'on' : ''}" style="flex:${w}"></span>`).join('')}
+              <span class="gauge-mark" style="left:${a.risk}%"><b>${a.risk}</b></span></div>
+            <div class="gauge-labels">${ranges.map((r, i) => `<span class="${scale[i] === s ? 'on' : ''}" style="flex:${[40, 30, 20, 10][i]}">${r}</span>`).join('')}</div>
+          </div>
         </section>
         <section class="card pad">
           <div class="card-head"><h2>Evidence &amp; signals</h2><span class="fine">${esc(a.evidenceMeta)}</span></div>
