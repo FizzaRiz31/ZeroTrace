@@ -4,11 +4,6 @@ ZeroTrace is an AI security product that detects and responds to AI-driven attac
 
 This is a class project for CSS 350 at UW Bothell. Our team built a high-fidelity clickable prototype in Figma, so this repository holds our documents and links and does not contain application code.
 
-## Prototype
-
-- Interactive Figma prototype: [PASTE FIGMA LINK]
-- Demo video: [PASTE DEMO LINK]
-
 ## How to try the prototype
 
 1. Open the Figma prototype link. It starts on the Dashboard.
