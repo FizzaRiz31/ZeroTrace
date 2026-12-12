@@ -126,22 +126,17 @@
   .tr.is-urgent:hover { background: #fff6d6; }
   .tr .cell-title { font-weight: 600; }
   .tr .muted { color: var(--muted); line-height: 24px; }
-  .risk-cell { --c: var(--sev-low); --cb: var(--sev-low-bg); display: flex; flex-direction: column; gap: 6px; width: max-content; transition: opacity .2s; }
-  .sev-critical { --c: var(--sev-critical); --cb: var(--sev-critical-bg); }
-  .sev-high { --c: var(--sev-high); --cb: var(--sev-high-bg); }
-  .sev-medium { --c: var(--sev-medium); --cb: var(--sev-medium-bg); }
-  .sev-low { --c: var(--sev-low); --cb: var(--sev-low-bg); }
+  .risk-cell { --c: var(--sev-low); }
+  .sev-critical { --c: var(--sev-critical); } .sev-high { --c: var(--sev-high); }
+  .sev-medium { --c: var(--sev-medium); } .sev-low { --c: var(--sev-low); }
   .rc-top { display: flex; align-items: center; gap: 8px; }
-  .risk-cell .score { font-size: 20px; font-weight: 700; letter-spacing: -0.4px; line-height: 1; color: var(--c); font-variant-numeric: tabular-nums; min-width: 24px; }
-  .sev-badge { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; background: var(--cb); color: var(--c); line-height: 1.4; }
-  .sev-badge.lg { font-size: 12px; padding: 3px 8px; align-self: flex-start; }
-  .meter { display: block; width: 88px; height: 4px; border-radius: 2px; background: #ececec; overflow: hidden; }
-  .meter i { display: block; height: 100%; border-radius: 2px; background: var(--c); transform-origin: left; animation: fill .6s var(--ease) both; }
-  @keyframes fill { from { transform: scaleX(0); } }
-  .risk-cell.is-past { opacity: .5; }
-  .tr:hover .risk-cell.is-past { opacity: .8; }
-  .tr.is-urgent .risk-cell .score { animation: beat 2.4s var(--ease) infinite; }
-  @keyframes beat { 0%, 70%, 100% { transform: none; } 80% { transform: scale(1.12); } }
+  .risk-cell .score { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .rc-label { color: var(--muted); line-height: 24px; padding-left: 22px; }
+  .bars-sev { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; flex: none; }
+  .bars-sev i { width: 3px; border-radius: 1px; background: #e2e2e2; }
+  .bars-sev i:nth-child(1) { height: 4px; } .bars-sev i:nth-child(2) { height: 6px; }
+  .bars-sev i:nth-child(3) { height: 9px; } .bars-sev i:nth-child(4) { height: 12px; }
+  .bars-sev i.on { background: var(--c); }
   .tr > :first-child { padding-left: 0; }
 
   .q-cols { grid-template-columns: minmax(0, 330fr) minmax(0, 270fr) minmax(0, 170fr) minmax(0, 120fr) minmax(0, 140fr) 168px; }
@@ -243,24 +238,22 @@
   .risk-row { display: flex; gap: 24px; align-items: center; }
   .risk-score { width: 146px; flex: none; display: flex; flex-direction: column; gap: 4px; }
   .risk-score .lbl { font-size: 14px; font-weight: 500; }
-  .risk-score .num { font-size: 48px; font-weight: 700; letter-spacing: -1.2px; line-height: 1.05; }
+  .risk-score .num { font-size: 36px; font-weight: 600; letter-spacing: -0.72px; line-height: 1.2; }
   .risk-score .num small { font-size: 16px; color: var(--muted); font-weight: 400; letter-spacing: 0; }
-  .risk-score .sevtxt { font-size: 14px; font-weight: 600; }
+  .risk-score .sevtxt { font-size: 14px; font-weight: 600; color: var(--c); display: inline-flex; align-items: center; gap: 8px; }
   .why { display: flex; flex-direction: column; gap: 8px; }
   .why h3 { margin: 0; font-size: 16px; font-weight: 600; }
   .why p { font-size: 14px; color: var(--body); }
   .why p.fine { font-size: 12px; }
   .gauge { margin-top: 20px; }
-  .gauge-track { position: relative; display: flex; gap: 3px; height: 10px; }
-  .gauge-track .seg { border-radius: 3px; opacity: .22; }
-  .seg-low { background: var(--sev-low); } .seg-medium { background: var(--sev-medium); } .seg-high { background: var(--sev-high); } .seg-critical { background: var(--sev-critical); }
-  .gauge-track .seg.on { opacity: 1; }
-  .gauge-mark { position: absolute; top: -6px; bottom: -6px; width: 3px; margin-left: -1.5px; background: var(--ink); border-radius: 2px; box-shadow: 0 0 0 2px var(--white); animation: slide .8s var(--ease) both; }
-  .gauge-mark b { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 700; background: var(--ink); color: #fff; padding: 1px 5px; border-radius: 4px; }
-  @keyframes slide { from { left: 0; opacity: 0; } }
-  .gauge-labels { display: flex; gap: 3px; margin-top: 10px; font-size: 12px; color: var(--muted); }
-  .gauge-labels span.on { color: var(--c); font-weight: 600; }
-  .gauge-labels span:last-child { text-align: right; white-space: nowrap; }
+  .gauge-track { position: relative; height: 6px; border-radius: 3px; background: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
+  .gauge-track i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--c); transform-origin: left; animation: fill .7s var(--ease) both; }
+  .gauge-track .tick { position: absolute; top: -3px; bottom: -3px; width: 1px; background: #c9c9c9; }
+  @keyframes fill { from { transform: scaleX(0); } }
+  .gauge-labels { position: relative; height: 16px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .gauge-labels span { position: absolute; top: 0; white-space: nowrap; }
+  .gauge-labels span:last-child { left: auto !important; right: 0; }
+  .gauge-labels span.on { color: var(--ink); font-weight: 600; }
   .scale-bar { margin-top: 16px; display: grid; grid-template-columns: repeat(4, 1fr); padding: 10px 12px; background: var(--soft); border-radius: var(--radius); font-size: 12px; color: var(--body); }
   .scale-bar span:nth-child(2), .scale-bar span:nth-child(3) { text-align: center; }
   .scale-bar span:last-child { text-align: right; }
