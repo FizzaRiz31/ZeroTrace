@@ -287,8 +287,8 @@ function overview() {
   const A = all(), open = sortQueue(A.filter(needsResponse)), high = A.filter(a => a.risk >= 70), highOpen = high.filter(needsResponse).length, max = 25;
   const guide = !S.guideDone && A.find(a => a.id === 'ZT-1042').status !== 'contained' ? `
     <div class="guide" role="note">
-      <div><b>Try the core flow</b><p>A deepfake call is asking Finance to wire $48,500. Review it, block the caller, verify the transfer was stopped, and log containment. It takes about a minute.</p></div>
-      <div class="guide-actions"><a class="btn btn-primary" href="#/alert/ZT-1042">Respond to ZT-1042 →</a><button class="btn btn-secondary" data-act="dismiss-guide">Dismiss</button></div>
+      <div><b>New here? Take the guided demo</b><p>A deepfake of the CFO’s voice is asking Finance to wire $48,500. The demo walks you through reviewing it, blocking the caller, verifying the transfer was stopped and logging containment. About 2 minutes.</p></div>
+      <div class="guide-actions"><button class="btn btn-primary" data-act="tour">Start guided demo</button><button class="btn btn-secondary" data-act="dismiss-guide">Explore on my own</button></div>
     </div>` : '';
   return `
   <section class="view">
@@ -537,7 +537,7 @@ const rerender = () => { const y = scrollY; ENTER = false; route(); scrollTo(0, 
 function countUp() {
   app.querySelectorAll('[data-count]').forEach(el => {
     const to = +el.dataset.count, t0 = performance.now();
-    const tick = now => { const k = Math.min(1, (now - t0) / 700); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); };
+    const tick = now => { const k = Math.max(0, Math.min(1, (now - t0) / 700)); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
   });
 }

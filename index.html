@@ -499,6 +499,31 @@
   .guide p { font-size: 14px; color: var(--body); margin-top: 2px; max-width: 72ch; }
   .guide-actions { display: flex; gap: 8px; flex: none; }
 
+  /* Guided demo */
+  .tour-spot {
+    position: fixed; z-index: 70; border-radius: 10px; pointer-events: none; opacity: 0;
+    box-shadow: 0 0 0 2px var(--review-fg), 0 0 0 9999px rgba(10, 10, 10, .48);
+    transition: opacity .2s;
+  }
+  .tour-spot.glide { transition: top .35s var(--ease), left .35s var(--ease), width .35s var(--ease), height .35s var(--ease), opacity .2s; }
+  .tour-pop {
+    position: fixed; z-index: 71; width: 340px; padding: 18px 20px 16px; background: var(--white); border-radius: 10px;
+    box-shadow: var(--shadow-dialog); border: 1px solid var(--line);
+  }
+  .tour-pop.glide { transition: top .35s var(--ease), left .35s var(--ease); }
+  .tour-pop.in { animation: rise .3s var(--ease) both; }
+  .tp-top { display: flex; justify-content: space-between; align-items: center; }
+  .tp-count { font-size: 12px; font-weight: 600; color: var(--review-fg); letter-spacing: .02em; }
+  .tp-x { border: 0; background: none; font-size: 20px; line-height: 1; color: var(--muted); padding: 2px 4px; border-radius: 4px; }
+  .tp-x:hover { background: var(--soft); color: var(--ink); }
+  .tour-pop h3 { margin: 6px 0 6px; font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
+  .tour-pop p { font-size: 14px; color: var(--body); line-height: 1.55; }
+  .tp-progress { height: 3px; background: var(--soft); border-radius: 2px; margin: 14px 0 12px; overflow: hidden; }
+  .tp-progress i { display: block; height: 100%; background: var(--review-fg); border-radius: 2px; transition: width .35s var(--ease); }
+  .tp-actions { display: flex; justify-content: space-between; }
+  .tp-actions .btn { height: 36px; font-size: 14px; }
+  body.touring .kbd-hint, body.touring .guide { display: none; }
+
   @media (max-width: 1180px) {
     :root { --gutter: 32px; }
     .workspace { grid-template-columns: 1fr; }
@@ -518,6 +543,7 @@
         <button role="menuitem" onclick="document.dispatchEvent(new KeyboardEvent('keydown',{key:'?'}))">Keyboard shortcuts</button>
         <button role="menuitem" data-act="reset">Reset demo data</button>
       </div>
+      <button class="btn btn-secondary" data-act="tour"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>Guided demo</button>
       <button class="btn btn-primary" data-act="share">Share</button>
     </div>
     <div style="position:relative">
@@ -549,5 +575,6 @@
 <button class="kbd-hint" onclick="document.dispatchEvent(new KeyboardEvent('keydown',{key:'?'}))">Press <kbd>?</kbd> for shortcuts</button>
 
 <script src="app.js"></script>
+<script src="tour.js"></script>
 </body>
 </html>
